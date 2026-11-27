@@ -1,47 +1,68 @@
+"""
+Appending Data into Your Final Project - Example AlphaVantage
+"""
 import requests
 import json
-import time
+import os
 
-# 1. connect to the following web json api url: https://api.datamuse.com/words?ml=duck&sp=b*&max=5
-#  - download the json
-#  - convert it to a Python dictionary
-#  - save it to a json file permanently
+def initial_data_pull():
+    # this is where you initally get your data
 
-# 2. starting with the code you wrote in the programming activity 1
-#  - go through the python dictionary and take all of the scores (each word has a score)
-#  - append the score to a list, and print the average of the list
+    api_key = os.getenv("ALPHAVANTAGE_API_KEY")
 
-# [{"word": "bird", "score": 67510, "tags": ["n"]}, 
-    # {"word": "bugger", "score": 57534, "tags": ["n"]}, 
-    # {"word": "brunt", "score": 52433, "tags": ["n"]}]
+    ticker = 'aapl'
+    url = "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol="+ticker+"&apikey="+api_key
+    request = requests.get(url)
 
-def append():
-    ticker = 'AAPL'
-    url = 'http://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol='+ticker+'&outputsize=full&apikey=NG9C9EPVYBMQT0C8'
-    print(url)
-    req = requests.get(url)
-    time.sleep(12)
-    
-    req_dict = json.loads(req.text)
-    
-    print(req_dict.keys())
-    
-    key1 = "Time Series (Daily)" # dictionary with all prices by date
-    key2 = '4. close'
-    
-    csv_file = open(ticker + ".csv", "r")
-    lines = csv_file.readlines()
+    request_dict = json.loads(request.text)
+    # print(request_dict)
+
+    key1 = "Time Series (Daily)"
+    # key2 = "2026-11-13" # I need all the dates??
+    key3 = "4. close"
+
+    # print(request_dict[key1].keys())
+
+    # open a csv file
+    csv_file = open("/workspaces/data_5500_code/week_13/"+ticker+".csv", "w")
+
+    lines = []
+    for date in request_dict[key1].keys():
+        lines.append(str(date+", "+request_dict[key1][date][key3]+"\n"))
+
+    lines = lines[::-1]
+    csv_file.writelines(lines)
+
+def append_data():
+
+    ticker = "aapl" # not the best way to set up the ticker variable - would probably be in a list and passed into function as an argument
+
+    url = "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol="+ticker+"&apikey=NG9C9EPVYBMQT0C8"
+    request = requests.get(url)
+    stock_json = json.loads(request.text)
+
+    key1 = "Time Series (Daily)"
+    # key2 = "2026-11-13" # I need all the dates??
+    key3 = "4. close"
+
+    # open a pre-existing csv file
+    stock_file = open("week_13//"+ticker+".csv")
+    lines = stock_file.readlines()
+    stock_file.close()
     last_date = lines[-1].split(",")[0]
-    
-    
+
     new_lines = []
-    for date in req_dict[key1]:
+    for date in stock_json[key1].keys():
         if date == last_date:
             break
-        print(date + "," + req_dict[key1][date][key2]) #print key, value
-        new_lines.append(date + "," + req_dict[key1][date][key2]+"\n")
-        
+        new_lines.append(str(date+", "+stock_json[key1][date][key3]+"\n"))
+
     new_lines = new_lines[::-1]
-    csv_file = open(ticker + ".csv", "a")
+    csv_file = open("week_13//"+ticker+".csv", "a")
     csv_file.writelines(new_lines)
     csv_file.close()
+
+
+
+# initial_data_pull() #comment out once you've pulled in your inital data
+append_data()
